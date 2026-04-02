@@ -1,0 +1,2288 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Multi-Unit Production Dashboard | Manufacturing Intelligence</title>
+
+    <!-- External Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', sans-serif;
+            background: linear-gradient(170deg, #f0fdfa, #f1f5f9);
+            color: #1e293b;
+            line-height: 1.5;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        #upload-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 1.5rem;
+            background: linear-gradient(135deg, #ffffff 0%, #f0fdfa 100%);
+        }
+
+        .upload-container {
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+            padding: 0 0.75rem;
+        }
+
+        .upload-badge {
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: #0f766e;
+            background: rgba(13, 148, 136, 0.1);
+            display: inline-block;
+            padding: 0.25rem 1rem;
+            border-radius: 20px;
+            margin-bottom: 1.5rem;
+        }
+
+        .upload-title {
+            font-size: clamp(1.8rem, 8vw, 2.8rem);
+            font-weight: 800;
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 0.75rem;
+        }
+
+        .upload-title span {
+            background: linear-gradient(135deg, #0d9488, #06b6d4);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .upload-sub {
+            color: #475569;
+            margin-bottom: 2rem;
+            font-size: 1rem;
+            padding: 0 0.5rem;
+            font-weight: 600;
+        }
+
+        .drop-zone {
+            border: 2px dashed #99f6e4;
+            border-radius: 1.5rem;
+            padding: 1.8rem 1rem;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-bottom: 1.5rem;
+        }
+
+        .drop-zone:hover,
+        .drop-zone.drag-over {
+            border-color: #0d9488;
+            background: #f0fdfa;
+            transform: translateY(-2px);
+        }
+
+        .drop-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            display: block;
+        }
+
+        .btn-primary {
+            background: #0d9488;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.75rem;
+            border-radius: 2rem;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 1rem;
+        }
+
+        .btn-primary:hover {
+            background: #0f766e;
+            transform: translateY(-1px);
+        }
+
+        .local-load-section {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 1rem;
+            padding: 1.25rem;
+            margin-top: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .local-load-section h3 {
+            font-size: 0.9rem;
+            color: #1e293b;
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 0.3rem;
+        }
+
+        .local-load-section p {
+            font-size: 0.85rem;
+            color: #475569;
+            margin-bottom: 1rem;
+            line-height: 1.4;
+            font-weight: 500;
+        }
+
+        .local-input-group {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .local-input-group input {
+            flex: 1;
+            min-width: 180px;
+            padding: 0.5rem 1rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 2rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .local-input-group input:focus {
+            border-color: #0d9488;
+        }
+
+        .btn-secondary {
+            background: #f1f5f9;
+            color: #0d9488;
+            border: 1px solid #0d9488;
+            padding: 0.5rem 1.25rem;
+            border-radius: 2rem;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-secondary:hover {
+            background: #0d9488;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        .upload-note {
+            font-size: 0.75rem;
+            color: #475569;
+            margin-top: 1rem;
+            word-break: break-word;
+            font-weight: 600;
+        }
+
+        .upload-note span {
+            background: #f0fdfa;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.7rem;
+            color: #0f766e;
+            display: inline-block;
+            margin: 0.2rem;
+            font-weight: 700;
+        }
+
+        #loading-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            gap: 1rem;
+            background: #f0fdfa;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 3px solid #ccfbf1;
+            border-top-color: #0d9488;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .loading-text {
+            color: #1e293b;
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        #dashboard {
+            display: none;
+            background: #f0fdfa;
+            min-height: 100vh;
+        }
+
+        .top-nav {
+            background: white;
+            border-bottom: 3px solid #ccfbf1;
+            padding: 1.15rem 1.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 16px rgba(0, 70, 67, 0.07);
+        }
+
+        .logo {
+            font-weight: 800;
+            font-size: 1.15rem;
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logo span {
+            color: #0d9488;
+        }
+
+        .nav-actions {
+            display: flex;
+            gap: 0.65rem;
+            flex-wrap: wrap;
+        }
+
+        .unit-selector {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            background: #f0fdfa;
+            padding: 0.55rem 1rem;
+            border-radius: 2rem;
+            border: 1px solid #ccfbf1;
+        }
+
+        .unit-selector label {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .unit-dropdown {
+            background: white;
+            color: #1e293b;
+            border: 1px solid #99f6e4;
+            border-radius: 0.5rem;
+            padding: 0.45rem 0.9rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .file-info {
+            font-size: 0.8rem;
+            color: #1e293b;
+            background: #f0fdfa;
+            padding: 0.45rem 1rem;
+            border-radius: 2rem;
+            border: 1px solid #ccfbf1;
+            max-width: 220px;
+            white-space: nowrap;
+            overflow-x: auto;
+            text-overflow: ellipsis;
+            font-weight: 600;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #cbd5e1;
+            padding: 0.5rem 1.1rem;
+            border-radius: 2rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #1e293b;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .btn-outline:hover {
+            background: #f0fdfa;
+            border-color: #0d9488;
+            color: #0d9488;
+        }
+
+        .main-content {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 1.25rem 1rem;
+        }
+
+        .section-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 1rem;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            animation: fadeInUp 0.5s ease-out forwards;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .section-header {
+            padding: 0.9rem 1.2rem;
+            background: linear-gradient(to right, #ffffff, #f0fdfa);
+            border-bottom: 2px solid #ccfbf1;
+        }
+
+        .section-header h2 {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+        }
+
+        .section-body {
+            padding: 1.2rem;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 1rem;
+        }
+
+        .kpi-card {
+            background: #ffffff;
+            border-radius: 0.75rem;
+            padding: 1rem;
+            border: 1px solid #e2e8f0;
+            transition: all 0.2s;
+            position: relative;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--accent, #0d9488);
+            border-radius: 0.75rem 0.75rem 0 0;
+        }
+
+        .kpi-card:hover {
+            border-color: var(--accent, #0d9488);
+            transform: translateY(-2px);
+        }
+
+        .kpi-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #334155;
+            margin-bottom: 0.5rem;
+        }
+
+        .kpi-value {
+            font-size: clamp(1.6rem, 5vw, 2.2rem);
+            font-weight: 800;
+            color: var(--accent, #1e293b);
+            line-height: 1.2;
+        }
+
+        .kpi-sub {
+            font-size: 0.7rem;
+            color: #64748b;
+            margin-top: 0.4rem;
+            font-weight: 600;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1.2rem;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 0.75rem;
+            padding: 1rem;
+            border: 1px solid #e2e8f0;
+            transition: all 0.2s ease;
+        }
+
+        .chart-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+            border-color: #0d9488;
+        }
+
+        .chart-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.8rem;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .chart-header h3 {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .chart-header span {
+            font-size: 0.7rem;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 250px;
+        }
+
+        .filter-bar {
+            background: #ffffff;
+            border-radius: 0.75rem;
+            padding: 0.9rem;
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            border: 1px solid #e2e8f0;
+        }
+
+        .filter-bar label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .filter-bar input {
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.5rem;
+            padding: 0.45rem 0.7rem;
+            font-size: 0.8rem;
+            font-family: inherit;
+            font-weight: 500;
+        }
+
+        .filter-bar input[type="text"] {
+            flex: 1;
+            min-width: 120px;
+            max-width: 250px;
+        }
+
+        .btn-filter {
+            background: #0d9488;
+            color: white;
+            border: none;
+            padding: 0.45rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 700;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .filter-result {
+            font-size: 0.75rem;
+            color: #0d9488;
+            margin-left: auto;
+            font-weight: 700;
+            text-align: right;
+        }
+
+        .table-container {
+            background: white;
+            border-radius: 0.75rem;
+            border: 1px solid #e2e8f0;
+            overflow-x: auto;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+            min-width: 900px;
+        }
+
+        th {
+            text-align: left;
+            padding: 0.75rem 0.8rem;
+            background: #f0fdfa;
+            font-weight: 700;
+            color: #0f766e;
+            border-bottom: 1px solid #ccfbf1;
+            white-space: nowrap;
+            font-size: 0.8rem;
+        }
+
+        td {
+            padding: 0.7rem 0.8rem;
+            border-bottom: 1px solid #f1f5f9;
+            color: #1e293b;
+            transition: background-color 0.2s;
+            font-weight: 500;
+        }
+
+        tr:hover td {
+            background: #e6fcf5;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 2rem;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        .badge-pending {
+            background: #fef3c7;
+            color: #d97706;
+            border: 1px solid #fde68a;
+        }
+
+        .badge-unit {
+            background: #e0f2fe;
+            color: #0284c7;
+            border: 1px solid #bae6fd;
+            cursor: pointer;
+        }
+
+        .badge-aging {
+            background: #f1f5f9;
+            color: #475569;
+            border: 1px solid #cbd5e1;
+        }
+
+        .badge-aging.hot {
+            background: #fee2e2;
+            color: #dc2626;
+            border-color: #fecaca;
+        }
+
+        .badge-aging.warm {
+            background: #fef3c7;
+            color: #d97706;
+            border-color: #fde68a;
+        }
+
+        .badge-aging.cool {
+            background: #dcfce7;
+            color: #16a34a;
+            border-color: #bbf7d0;
+        }
+
+        .progress-container {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .progress-bar-bg {
+            flex: 1;
+            height: 8px;
+            background-color: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+            min-width: 50px;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .progress-text {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #1e293b;
+            min-width: 35px;
+            text-align: right;
+        }
+
+        .pagination {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.8rem;
+            border-top: 1px solid #e2e8f0;
+            flex-wrap: wrap;
+            background: #ffffff;
+        }
+
+        .page-btn {
+            background: white;
+            border: 1px solid #cbd5e1;
+            padding: 0.2rem 0.65rem;
+            border-radius: 0.375rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .page-btn.active {
+            border-color: #0d9488;
+            color: #0d9488;
+            background: #f0fdfa;
+        }
+
+        .page-info {
+            margin-left: auto;
+            font-size: 0.7rem;
+            color: #1e293b;
+            font-weight: 600;
+        }
+
+        #error-toast {
+            display: none;
+            position: fixed;
+            bottom: 1rem;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            color: white;
+            padding: 0.6rem 1.2rem;
+            border-radius: 2rem;
+            font-size: 0.85rem;
+            font-weight: 700;
+            z-index: 9999;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+            max-width: 90vw;
+            text-align: center;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 1rem;
+            width: 100%;
+            max-width: 1000px;
+            max-height: 80vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+            animation: modalFadeIn 0.3s ease-out;
+        }
+
+        @keyframes modalFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-header {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f0fdfa;
+            border-radius: 1rem 1rem 0 0;
+        }
+
+        .modal-header h3 {
+            font-size: 1.1rem;
+            color: #0f766e;
+            font-weight: 800;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: #64748b;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .modal-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        .modal-table th {
+            background: #f8fafc;
+            color: #1e293b;
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 2px solid #e2e8f0;
+            font-weight: 700;
+        }
+
+        .modal-table td {
+            padding: 0.75rem;
+            border-bottom: 1px solid #f1f5f9;
+            color: #334155;
+            font-weight: 500;
+        }
+
+        @media (max-width: 640px) {
+            .main-content {
+                padding: 0.9rem;
+            }
+
+            .section-body {
+                padding: 0.9rem;
+            }
+
+            .kpi-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 0.8rem;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .filter-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .filter-bar input[type="text"] {
+                max-width: 100%;
+            }
+
+            .filter-result {
+                margin-left: 0;
+                text-align: center;
+            }
+
+            .top-nav {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .unit-selector {
+                justify-content: space-between;
+            }
+
+            .nav-actions {
+                justify-content: center;
+            }
+
+            .chart-container {
+                height: 220px;
+            }
+
+            .file-info {
+                max-width: 100%;
+                white-space: normal;
+                text-align: center;
+            }
+
+            .modal-content {
+                max-height: 90vh;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .kpi-card {
+                padding: 0.8rem;
+            }
+
+            .kpi-value {
+                font-size: 1.3rem;
+            }
+
+            .local-input-group {
+                flex-direction: column;
+            }
+
+            .local-input-group input {
+                width: 100%;
+            }
+
+            .btn-secondary {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- UPLOAD SCREEN -->
+    <div id="upload-screen">
+        <div class="upload-container">
+            <div class="upload-badge">⚙️ PENDING PRODUCTION ORDER ⚙️</div>
+            <h1 class="upload-title">Production <span>Command Center</span></h1>
+            <p class="upload-sub">Upload Excel file to monitor real-time production unit performance</p>
+
+            <div class="drop-zone" id="drop-zone">
+                <span class="drop-icon">🏭📄</span>
+                <h3>Drop production file here</h3>
+                <p>Accepts .xlsx, .xls formats</p>
+                <button class="btn-primary" id="browse-btn">🔧 Browse Files</button>
+                <input type="file" id="file-input" accept=".xlsx,.xls" />
+            </div>
+
+            <div class="local-load-section">
+                <h3>📂 Workspace Directory Access</h3>
+                <p>Enter relative path to your manufacturing data file. Default: <strong>./data.xlsx</strong><br>
+                    <strong>Note:</strong> Requires Live Server environment for local file access.
+                </p>
+                <div class="local-input-group">
+                    <input type="text" id="local-filename" placeholder="data/production.xlsx" value="./data.xlsx" />
+                    <button class="btn-secondary"
+                        onclick="loadLocalFile(document.getElementById('local-filename').value)">⚙️ Load from
+                        Path</button>
+                </div>
+            </div>
+
+            <div class="upload-note">
+                Required columns: <span>Unit</span> <span>Order No.</span> <span>Order Date</span>
+                <span>Process</span> <span>SF Code</span> <span>Queue Qty.</span> <span>Workcenter</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- LOADING SCREEN -->
+    <div id="loading-screen">
+        <div class="spinner"></div>
+        <p class="loading-text">🔧 Analyzing production data...</p>
+    </div>
+
+    <!-- MAIN DASHBOARD -->
+    <div id="dashboard">
+        <div class="top-nav">
+            <div class="logo">⚙️ <span>PENDING PRODUCTION ORDER</span> </div>
+            <div class="unit-selector">
+                <label>📆 FINANCIAL YEAR:</label>
+                <select id="fy-selector" class="unit-dropdown">
+                    <option value="ALL">All Years</option>
+                </select>
+            </div>
+            <div class="file-info" id="topbar-filename">—</div>
+            <div class="nav-actions">
+                <button class="btn-outline refresh-btn" onclick="handleRefresh()">🔄 Page Refresh</button>
+                <button class="btn-outline" onclick="resetDashboard()">📁 Add New File</button>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <!-- KPI Section -->
+            <div class="section-card">
+                <div class="section-header">
+                    <h2>📊 Manufacturing KPIs</h2>
+                </div>
+                <div class="section-body">
+                    <div class="kpi-grid" id="kpi-grid"></div>
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="section-card">
+                <div class="section-header">
+                    <h2>📈 Production Analytics Dashboard</h2>
+                </div>
+                <div class="section-body">
+                    <div class="charts-grid">
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <h3>⏳ Order Status</h3><span>Pending vs Completed</span>
+                            </div>
+                            <div class="chart-container"><canvas id="statusChart"></canvas></div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <h3>🔬 Production Stage</h3><span>Click bar for details</span>
+                            </div>
+                            <div class="chart-container"><canvas id="stageChart"></canvas></div>
+                        </div>
+                    </div>
+                    <div class="charts-grid" style="margin-top: 1.2rem;">
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <h3>🏭 Workcenter Load</h3><span>Click bar for details</span>
+                            </div>
+                            <div class="chart-container"><canvas id="workcenterChart"></canvas></div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <h3>📦 Queue Volume</h3><span>Click bar for details</span>
+                            </div>
+                            <div class="chart-container"><canvas id="processChart"></canvas></div>
+                        </div>
+                    </div>
+                    <div class="charts-grid" style="margin-top: 1.2rem;">
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <h3>📅 Monthly Production Trend</h3><span>Pending orders timeline</span>
+                            </div>
+                            <div class="chart-container"><canvas id="monthlyTrendChart"></canvas></div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <h3>📊 Month-over-Month</h3><span>Production comparison</span>
+                            </div>
+                            <div class="chart-container"><canvas id="momChart"></canvas></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NEW Aging Analysis Section -->
+            <div class="section-card">
+                <div class="section-header">
+                    <h2>⏳ Stock Aging Analysis</h2>
+                </div>
+                <div class="section-body">
+                    <div class="charts-grid">
+                        <div class="chart-card"
+                            style="grid-column: 1 / -1; max-width: 800px; margin: 0 auto; width: 100%;">
+                            <div class="chart-header">
+                                <h3>📅 Orders by Aging Bucket</h3><span>Click bar to drill down</span>
+                            </div>
+                            <div class="chart-container"><canvas id="agingChart"></canvas></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Orders Table Section -->
+            <div class="section-card">
+                <div class="section-header">
+                    <h2>📋 Pending Manufacturing Orders</h2>
+                </div>
+                <div class="section-body">
+                    <div class="filter-bar">
+                        <label>📅 From:</label><input type="date" id="start-date" />
+                        <label>→ To:</label><input type="date" id="end-date" />
+                        <label>📝 Desc:</label><input type="text" id="desc-filter"
+                            placeholder="Filter by description..." />
+                        <button class="btn-filter" onclick="applyFilters()">🔍 Apply Filter</button>
+                        <span class="filter-result" id="filter-result"></span>
+                    </div>
+                    <div class="table-container">
+                        <div class="table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Unit</th>
+                                        <th>Item</th>
+                                        <th>Order Date</th>
+                                        <th>Order No.</th>
+                                        <th>Description</th>
+                                        <th>Stock Aging Days</th>
+                                        <th>Queue Qty</th>
+                                        <th>Process</th>
+                                        <th>Workcenter</th>
+                                        <th>SF Code</th>
+                                        <th>Completion %</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="pending-tbody"></tbody>
+                            </table>
+                        </div>
+                        <div class="pagination" id="pagination"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detail Modal -->
+    <div id="detail-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">Order Details</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <table class="modal-table">
+                    <thead>
+                        <tr>
+                            <th>Order No.</th>
+                            <th>Item</th>
+                            <th>Process</th>
+                            <th>Qty</th>
+                            <th>Workcenter</th>
+                            <th>Stock Aging Days</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody id="modal-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="error-toast"></div>
+
+    <script>
+        /**
+         * ============================================
+         * PRODUCTION DASHBOARD LOGIC
+         * ============================================
+         */
+
+        let allOrders = [];
+        let filteredOrders = [];
+        let currentPage = 1;
+        const PAGE_SIZE = 12;
+        let chartInstances = {};
+
+        let availableUnits = new Set();
+        let availableYears = new Set();
+        let currentSource = {
+            type: null,
+            filename: null
+        };
+
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const browseBtn = document.getElementById('browse-btn');
+        const fySelector = document.getElementById('fy-selector');
+
+        // ============================================
+        // EVENT LISTENERS
+        // ============================================
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('drag-over');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('drag-over');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            if (e.dataTransfer.files[0]) {
+                processFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        browseBtn.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files[0]) processFile(fileInput.files[0]);
+        });
+
+        fySelector.addEventListener('change', () => refreshDashboard());
+
+        // ============================================
+        // DATA PROCESSING FUNCTIONS
+        // ============================================
+
+        function processFile(file) {
+            currentSource = {
+                type: 'upload',
+                filename: file.name
+            };
+            showScreen('loading');
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    parseExcelData(new Uint8Array(e.target.result), file.name);
+                } catch (err) {
+                    handleError(err);
+                }
+            };
+            reader.onerror = () => handleError(new Error('FileReader failed'));
+            reader.readAsArrayBuffer(file);
+        }
+
+        window.loadLocalFile = function (filename) {
+            if (!filename) filename = document.getElementById('local-filename').value;
+
+            filename = (filename || './data.xlsx').trim();
+            if (!filename.startsWith('./') && !filename.startsWith('../') && !filename.startsWith('/')) {
+                filename = './' + filename;
+            }
+            filename = filename.replace(/^\.\/\.\//, './');
+
+            currentSource = {
+                type: 'local',
+                filename: filename
+            };
+            showScreen('loading');
+
+            fetch(filename)
+                .then(res => {
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    return res.arrayBuffer();
+                })
+                .then(data => parseExcelData(new Uint8Array(data), filename))
+                .catch(err => {
+                    console.error(err);
+                    showToast('❌ Cannot load: ' + filename);
+                    showScreen('upload');
+                    if (currentSource._manual) alert('File not found. Use Live Server or check path.');
+                });
+        };
+
+        function handleRefresh() {
+            if (!currentSource.type) {
+                showToast('No data loaded');
+            } else if (currentSource.type === 'local') {
+                loadLocalFile(currentSource.filename);
+            } else {
+                refreshDashboard();
+            }
+        }
+
+        function getFinancialYear(date) {
+            if (!date) return null;
+            const year = date.getFullYear();
+            const month = date.getMonth();
+            return month >= 3 ? `${year}-${String(year + 1).slice(2)}` : `${year - 1}-${String(year).slice(2)}`;
+        }
+
+        function parseExcelData(data, filename) {
+            const workbook = XLSX.read(data, {
+                type: 'array'
+            });
+            const sheet = workbook.Sheets[workbook.SheetNames[0]];
+            const rawData = XLSX.utils.sheet_to_json(sheet, {
+                defval: ''
+            });
+
+            if (!rawData.length) throw new Error('Empty spreadsheet');
+
+            // Normalize and filter out Completed orders immediately at the source
+            const normalizedOrders = rawData.map(normalizeOrder).filter(o =>
+                o.unit === 'DCD' && o.status === 'Pending'
+            );
+
+            const uniqueOrders = [];
+            const seen = new Set();
+
+            for (const order of normalizedOrders) {
+                const key = `${order.unit}|${order.orderNo}`;
+                if (order.orderNo && order.unit && seen.has(key)) continue;
+                uniqueOrders.push(order);
+                if (order.orderNo && order.unit) seen.add(key);
+            }
+
+            allOrders = uniqueOrders;
+
+            availableYears.clear();
+            allOrders.forEach(o => {
+                const fy = getFinancialYear(o.orderDate);
+                if (fy) availableYears.add(fy);
+            });
+
+            updateYearDropdown();
+            document.getElementById('topbar-filename').textContent = filename.replace(/^\.\//, '');
+
+            refreshDashboard();
+            showScreen('dashboard');
+        }
+
+        function normalizeOrder(raw) {
+            const get = (...keys) => {
+                for (let k of keys) {
+                    if (raw[k] !== undefined && raw[k] !== '') return raw[k];
+                }
+                return '';
+            };
+
+            const orderDate = parseDate(get('Order Date', 'OrderDate', 'order_date', 'DATE'));
+            const queueQty = parseFloat(get('Queue Qty.', 'Queue Qty', 'QueueQty')) || 0;
+            const sfCodeRaw = String(get('SF Code', 'SFCode', 'sf_code') || '0').replace(/\s/g, '');
+
+            const stageInfo = calculateStageProgress(sfCodeRaw);
+            const unit = get('Unit', 'UNIT', 'unit') || 'Unknown';
+
+            const item = get('Item', 'ITEM', 'Item No.');
+            const description = get('Item Desc.', 'Description', 'DESCRIPTION', 'description') || 'N/A';
+
+            let aging = get('Aging Category', 'Stock Aging Days', 'Aging', 'Age');
+
+            // Manual Aging Calculation if not provided in Excel
+            if (!aging && orderDate) {
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const orderDt = new Date(orderDate);
+                orderDt.setHours(0, 0, 0, 0);
+                const diffTime = today - orderDt;
+                const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+                aging = diffDays >= 0 ? diffDays : 0;
+            }
+
+            return {
+                unit,
+                orderNo: get('Order No.', 'OrderNo'),
+                orderDate,
+                orderDateStr: get('Order Date'),
+                item: item || 'N/A',
+                process: get('Process', 'PROCESS') || 'Unknown',
+                sfCode: sfCodeRaw,
+                stageLabel: stageInfo.label,
+                stagePercent: stageInfo.percent,
+                stageColor: stageInfo.color,
+                queueQty,
+                workcenter: get('Workcenter', 'WorkCenter') || 'Unassigned',
+                status: queueQty > 0 ? 'Pending' : 'Completed',
+                description,
+                agingCategory: aging || 'N/A'
+            };
+        }
+
+        function parseDate(value) {
+            if (!value) return null;
+            if (value instanceof Date) return value;
+
+            const str = String(value).trim();
+
+            const monthMatch = str.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{2,4})$/);
+            if (monthMatch) {
+                const months = {
+                    jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+                    jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11
+                };
+                let m = months[monthMatch[2].toLowerCase()];
+                if (m !== undefined) {
+                    let y = parseInt(monthMatch[3]);
+                    if (y < 100) y += 2000;
+                    return new Date(y, m, parseInt(monthMatch[1]));
+                }
+            }
+
+            const numMatch = str.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})/);
+            if (numMatch) return new Date(parseInt(numMatch[3]), parseInt(numMatch[2]) - 1, parseInt(numMatch[1]));
+
+            const d = new Date(str);
+            return isNaN(d.getTime()) ? null : d;
+        }
+
+        function calculateStageProgress(sfCode) {
+            const cleaned = String(sfCode).replace(/[^01]/g, '');
+
+            if (!cleaned || cleaned === '0') return {
+                label: 'Not Started',
+                percent: 0,
+                color: '#94a3b8'
+            };
+
+            const total = cleaned.length;
+            const completed = (cleaned.match(/1/g) || []).length;
+            const percent = Math.round((completed / total) * 100);
+
+            if (percent === 0) return { label: 'Not Started', color: '#94a3b8', percent };
+            if (percent <= 25) return { label: 'Early Stage', color: '#06b6d4', percent };
+            if (percent <= 50) return { label: 'Mid Stage', color: '#0d9488', percent };
+            if (percent <= 75) return { label: 'Advanced', color: '#f59e0b', percent };
+            if (percent < 100) return { label: 'Near Complete', color: '#f97316', percent };
+
+            return { label: 'Complete', color: '#10b981', percent };
+        }
+
+        function getAgingBadgeClass(aging) {
+            if (!aging || aging === 'N/A') return 'badge-aging';
+            const val = String(aging).toLowerCase();
+
+            if (val.includes('>60') || val.includes('90')) return 'badge-aging hot';
+            if (val.includes('31') || val.includes('60') || val.includes('45')) return 'badge-aging warm';
+
+            const num = parseFloat(aging);
+            if (!isNaN(num)) {
+                if (num > 30) return 'badge-aging hot';
+                if (num > 15) return 'badge-aging warm';
+                return 'badge-aging cool';
+            }
+
+            return 'badge-aging';
+        }
+
+        // Specific helper to bucket aging for the new chart
+        function getAgingBucket(aging) {
+            if (aging === 'N/A' || aging === '' || aging === null || aging === undefined) return 'Unknown';
+            const str = String(aging).toLowerCase();
+            if (str.includes('>120') || str.includes('>90')) return '>120 Days'; // Fallback text handling
+
+            const num = parseFloat(aging);
+            if (isNaN(num)) return 'Unknown';
+
+            if (num <= 30) return '0-30 Days';
+            if (num <= 60) return '31-60 Days';
+            if (num <= 90) return '61-90 Days';
+            if (num <= 120) return '91-120 Days';
+            return '>120 Days';
+        }
+
+        // ============================================
+        // DASHBOARD RENDERING
+        // ============================================
+
+        function updateYearDropdown() {
+            const sorted = [...availableYears].sort((a, b) => b.localeCompare(a));
+            fySelector.innerHTML = '<option value="ALL">📆 All Financial Years</option>';
+            sorted.forEach(fy => {
+                fySelector.innerHTML += `<option value="${fy}">📆 FY ${fy}</option>`;
+            });
+        }
+
+        function getCurrentUnitFilter() {
+            return 'DCD';
+        }
+
+        function getCurrentFinancialYearFilter() {
+            return fySelector.value === 'ALL' ? null : fySelector.value;
+        }
+
+        function getFilteredOrders() {
+            let orders = allOrders;
+            const unit = getCurrentUnitFilter();
+            const financialYear = getCurrentFinancialYearFilter();
+
+            if (unit) orders = orders.filter(o => o.unit === unit);
+            if (financialYear) {
+                orders = orders.filter(o => o.orderDate && getFinancialYear(o.orderDate) === financialYear);
+            }
+
+            return orders;
+        }
+
+        function refreshDashboard() {
+            destroyCharts();
+            const orders = getFilteredOrders();
+
+            buildKPIs(orders);
+            buildStatusChart(orders);
+            buildStageChart(orders);
+            buildWorkcenterChart(orders);
+            buildProcessQueueChart(orders);
+            buildMonthlyTrendChart(orders);
+            buildMoMChart(orders);
+            buildAgingChart(orders); // Build the new Aging Chart
+
+            const financialYear = getCurrentFinancialYearFilter();
+            if (financialYear) {
+                const startYear = parseInt(financialYear.split('-')[0]);
+                document.getElementById('start-date').valueAsDate = new Date(startYear, 3, 1);
+                document.getElementById('end-date').valueAsDate = new Date(startYear + 1, 2, 31);
+            } else {
+                const today = new Date();
+                const threeMonthsAgo = new Date();
+                threeMonthsAgo.setMonth(today.getMonth() - 3);
+                document.getElementById('start-date').valueAsDate = threeMonthsAgo;
+                document.getElementById('end-date').valueAsDate = today;
+            }
+            document.getElementById('desc-filter').value = '';
+
+            applyFilters();
+        }
+
+        function buildKPIs(orders) {
+            const pending = orders.filter(o => o.status === 'Pending');
+            const totalQueue = orders.reduce((s, o) => s + o.queueQty, 0);
+            const workcenters = new Set(orders.map(o => o.workcenter)).size;
+
+            const kpis = [{
+                id: 'kpi-total',
+                label: 'Total Records',
+                value: orders.length,
+                sub: 'production records',
+                color: '#0d9488'
+            }, {
+                id: 'kpi-pending',
+                label: 'Pending',
+                value: pending.length,
+                sub: orders.length ? `${Math.round(pending.length / orders.length * 100)}% of total` : '0%',
+                color: '#f59e0b'
+            }, {
+                id: 'kpi-queue',
+                label: 'Queue Volume',
+                value: totalQueue,
+                sub: 'units waiting',
+                color: '#f97316',
+                format: 'number'
+            }, {
+                id: 'kpi-workcenters',
+                label: 'Active Workcenters',
+                value: workcenters,
+                sub: 'production areas',
+                color: '#06b6d4'
+            }];
+
+            document.getElementById('kpi-grid').innerHTML = kpis.map(k =>
+                `<div class="kpi-card" style="--accent:${k.color}">
+                    <div class="kpi-label">${k.label}</div>
+                    <div class="kpi-value" id="${k.id}">0</div>
+                    <div class="kpi-sub">${k.sub}</div>
+                </div>`
+            ).join('');
+
+            kpis.forEach(k => {
+                const el = document.getElementById(k.id);
+                if (el) animateValue(el, k.value, 1000, k.format);
+            });
+        }
+
+        function animateValue(obj, end, duration, formatType) {
+            let start = null;
+            const step = (ts) => {
+                if (!start) start = ts;
+                const progress = Math.min((ts - start) / duration, 1);
+                const val = Math.floor(progress * end);
+
+                obj.innerHTML = (formatType === 'number') ? formatNumber(val) : val.toLocaleString();
+
+                if (progress < 1) {
+                    requestAnimationFrame(step);
+                } else {
+                    obj.innerHTML = (formatType === 'number') ? formatNumber(end) : end.toLocaleString();
+                }
+            };
+            requestAnimationFrame(step);
+        }
+
+        function formatNumber(n) {
+            if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+            if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+            return n.toLocaleString();
+        }
+
+        // ============================================
+        // CHART BUILDERS
+        // ============================================
+
+        function buildStatusChart(orders) {
+            const financialYear = getCurrentFinancialYearFilter();
+            let chartData, chartTitle;
+
+            if (financialYear) {
+                const pending = orders.filter(o => o.status === 'Pending').length;
+                const completed = orders.length - pending;
+                chartData = {
+                    labels: ['Pending',],
+                    datasets: [{
+                        data: [pending,],
+                        backgroundColor: ['#f59e0b', '#10b981'],
+                        borderColor: ['#d97706', '#0f766e'],
+                        borderWidth: 2
+                    }]
+                };
+                chartTitle = `Order Status in FY ${financialYear}`;
+            } else {
+                const yearlyData = {};
+                allOrders.forEach(o => {
+                    if (o.orderDate) {
+                        const fy = getFinancialYear(o.orderDate);
+                        if (fy) yearlyData[fy] = (yearlyData[fy] || 0) + 1;
+                    }
+                });
+                const sortedYears = Object.keys(yearlyData).sort((a, b) => a.localeCompare(b));
+                chartData = {
+                    labels: sortedYears,
+                    datasets: [{
+                        data: sortedYears.map(y => yearlyData[y]),
+                        backgroundColor: ['#3b82f6', '#8b5cf6', '#ec4899', '#f97316', '#10b981', '#ef4444'],
+                        borderWidth: 1
+                    }]
+                };
+                chartTitle = 'Total Orders per Financial Year';
+            }
+
+            document.querySelector('.chart-card:nth-child(1) .chart-header h3').textContent = chartTitle;
+
+            chartInstances.status = new Chart(document.getElementById('statusChart'), {
+                type: 'doughnut',
+                data: chartData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '65%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: {
+                                    weight: 'bold'
+                                }
+                            }
+                        }
+                    },
+                    onClick: (evt, elements) => {
+                        if (!financialYear && elements.length > 0) {
+                            const clickedIndex = elements[0].index;
+                            const clickedYear = chartData.labels[clickedIndex];
+                            if (clickedYear) {
+                                fySelector.value = clickedYear;
+                                refreshDashboard();
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function buildStageChart(orders) {
+            const groups = {};
+            orders.forEach(o => {
+                groups[o.stageLabel] = (groups[o.stageLabel] || 0) + 1;
+            });
+
+            const orderList = ['Not Started', 'Early Stage', 'Mid Stage', 'Advanced', 'Near Complete', 'Complete'];
+            const colors = ['#cbd5e1', '#67e8f9', '#5eead4', '#fde68a', '#fed7aa', '#a7f3d0'];
+            const borderColors = ['#64748b', '#06b6d4', '#0d9488', '#f59e0b', '#f97316', '#10b981'];
+            const textColors = ['#475569', '#0e7490', '#0f766e', '#b45309', '#c2410c', '#047857'];
+            const labels = orderList.filter(l => groups[l]);
+            const total = orders.length || 1;
+
+            const stageDatalabelPlugin = {
+                id: 'stageDatalabels',
+                afterDatasetsDraw(chart) {
+                    const { ctx } = chart;
+                    chart.data.datasets.forEach((dataset, datasetIndex) => {
+                        const meta = chart.getDatasetMeta(datasetIndex);
+                        meta.data.forEach((bar, index) => {
+                            const value = dataset.data[index];
+                            const pct = ((value / total) * 100).toFixed(1);
+                            const stageIdx = orderList.indexOf(labels[index]);
+                            ctx.save();
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'bottom';
+                            ctx.font = 'bold 12px Segoe UI, sans-serif';
+                            ctx.fillStyle = textColors[stageIdx];
+                            ctx.fillText(`${pct}%`, bar.x, bar.y - 6);
+                            ctx.restore();
+                        });
+                    });
+                }
+            };
+
+            chartInstances.stage = new Chart(document.getElementById('stageChart'), {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Orders',
+                        data: labels.map(l => groups[l]),
+                        backgroundColor: labels.map(l => colors[orderList.indexOf(l)]),
+                        borderColor: labels.map(l => borderColors[orderList.indexOf(l)]),
+                        borderWidth: 2,
+                        borderRadius: 8,
+                        barPercentage: 0.65,
+                        categoryPercentage: 0.8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: {
+                        padding: {
+                            top: 22
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: '#1e293b',
+                            titleFont: { weight: 'bold', size: 13 },
+                            bodyFont: { weight: '600', size: 12 },
+                            padding: 10,
+                            cornerRadius: 8,
+                            displayColors: true,
+                            boxPadding: 4,
+                            callbacks: {
+                                label: function (context) {
+                                    const value = context.parsed.y;
+                                    const pct = ((value / total) * 100).toFixed(1);
+                                    return ` ${value} orders  ·  ${pct}% of total`;
+                                },
+                                afterLabel: function (context) {
+                                    const stageIdx = context.dataIndex;
+                                    const stageName = labels[stageIdx];
+                                    if (stageName === 'Complete') return ' ✔ All stages finished';
+                                    if (stageName === 'Near Complete') return ' ▸ Final stages in progress';
+                                    if (stageName === 'Advanced') return ' ▸ Past halfway mark';
+                                    if (stageName === 'Mid Stage') return ' ▸ Around halfway progress';
+                                    if (stageName === 'Early Stage') return ' ▸ Just started production';
+                                    if (stageName === 'Not Started') return ' ○ Awaiting production start';
+                                    return '';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1,
+                                font: { weight: 'bold', size: 11 },
+                                color: '#64748b'
+                            },
+                            grid: {
+                                color: '#f1f5f9',
+                                drawBorder: false
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                font: { weight: 'bold', size: 11 },
+                                color: '#334155'
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    },
+                    onClick: (e, elements) => {
+                        if (elements.length > 0) {
+                            const idx = elements[0].index;
+                            const stageName = labels[idx];
+                            const pct = ((groups[stageName] / total) * 100).toFixed(1);
+                            const data = orders.filter(o => o.stageLabel === stageName);
+                            showDetailModal(`Orders in "${stageName}" — ${groups[stageName]} orders (${pct}%)`, data);
+                        }
+                    }
+                },
+                plugins: [stageDatalabelPlugin]
+            });
+        }
+
+        function buildWorkcenterChart(orders) {
+            const counts = {};
+            const pendingOrders = orders.filter(o => o.status === 'Pending');
+            pendingOrders.forEach(o => {
+                counts[o.workcenter] = (counts[o.workcenter] || 0) + 1;
+            });
+
+            const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 8);
+
+            chartInstances.workcenter = new Chart(document.getElementById('workcenterChart'), {
+                type: 'bar',
+                data: {
+                    labels: sorted.map(s => s[0].length > 20 ? s[0].substring(0, 18) + '…' : s[0]),
+                    datasets: [{
+                        label: 'Pending Orders',
+                        data: sorted.map(s => s[1]),
+                        backgroundColor: '#3b82f6'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                font: {
+                                    weight: 'bold'
+                                }
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                font: {
+                                    weight: 'bold'
+                                }
+                            }
+                        }
+                    },
+                    onClick: (e, elements) => {
+                        if (elements.length > 0) {
+                            const idx = elements[0].index;
+                            const workcenterName = sorted[idx][0];
+                            const data = pendingOrders.filter(o => o.workcenter === workcenterName);
+                            showDetailModal(`Pending Orders at ${workcenterName}`, data);
+                        }
+                    }
+                }
+            });
+        }
+
+        function buildProcessQueueChart(orders) {
+            const pq = {};
+            orders.forEach(o => {
+                if (o.process && o.queueQty > 0) pq[o.process] = (pq[o.process] || 0) + o.queueQty;
+            });
+
+            const sorted = Object.entries(pq).sort((a, b) => b[1] - a[1]).slice(0, 8);
+
+            chartInstances.process = new Chart(document.getElementById('processChart'), {
+                type: 'bar',
+                data: {
+                    labels: sorted.map(s => s[0].length > 25 ? s[0].substring(0, 22) + '…' : s[0]),
+                    datasets: [{
+                        label: 'Units in Queue',
+                        data: sorted.map(s => s[1]),
+                        backgroundColor: '#ef4444'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    scales: {
+                        x: {
+                            ticks: {
+                                font: {
+                                    weight: 'bold'
+                                }
+                            }
+                        },
+                        y: {
+                            ticks: {
+                                font: {
+                                    weight: 'bold'
+                                }
+                            }
+                        }
+                    },
+                    onClick: (e, elements) => {
+                        if (elements.length > 0) {
+                            const idx = elements[0].index;
+                            const processName = sorted[idx][0];
+                            const data = orders.filter(o => o.process === processName && o.queueQty > 0);
+                            showDetailModal(`Queue Details for ${processName}`, data);
+                        }
+                    }
+                }
+            });
+        }
+
+        function buildMonthlyTrendChart(orders) {
+            const monthly = {};
+            const financialYear = getCurrentFinancialYearFilter();
+
+            let relevantOrders = orders;
+
+            if (financialYear) {
+                const startYear = parseInt(financialYear.split('-')[0]);
+                const startDate = new Date(startYear, 3, 1);
+                const endDate = new Date(startYear + 1, 3, 0);
+                relevantOrders = allOrders.filter(o => o.orderDate >= startDate && o.orderDate <= endDate);
+            }
+
+            relevantOrders.forEach(o => {
+                if (!o.orderDate) return;
+                const key = `${o.orderDate.getFullYear()}-${String(o.orderDate.getMonth() + 1).padStart(2, '0')}`;
+                if (!monthly[key]) monthly[key] = { pending: 0 };
+                monthly[key].pending++;
+            });
+
+            const keys = Object.keys(monthly).sort();
+            const mNames = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'];
+
+            let labels;
+
+            if (financialYear) {
+                const startYear = parseInt(financialYear.split('-')[0]);
+                labels = mNames.map((m, i) => {
+                    const year = i < 9 ? startYear : startYear + 1;
+                    return `${m} '${String(year).slice(2)}`;
+                });
+            } else {
+                labels = keys.map(k => {
+                    const [y, m] = k.split('-');
+                    const monthIndex = parseInt(m) - 1;
+                    const monthName = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][monthIndex];
+                    return `${monthName} '${y.slice(2)}`;
+                });
+            }
+
+            const data = labels.map(label => {
+                const [mName, y] = label.split(" '");
+                const year = `20${y}`;
+                const monthIndex = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].indexOf(mName) + 1;
+                const key = `${year}-${String(monthIndex).padStart(2, '0')}`;
+                return monthly[key] ? monthly[key].pending : 0;
+            });
+
+            chartInstances.trend = new Chart(document.getElementById('monthlyTrendChart'), {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Pending',
+                        data,
+                        borderColor: '#f59e0b',
+                        backgroundColor: 'rgba(245,158,11,0.05)',
+                        tension: 0.3,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                font: {
+                                    weight: 'bold'
+                                }
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                font: {
+                                    weight: 'bold'
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function buildMoMChart(orders) {
+            const now = new Date();
+            const curMonth = now.getMonth();
+            const curYear = now.getFullYear();
+            const lastMonthDt = new Date(curYear, curMonth - 1, 1);
+
+            let cur = 0,
+                last = 0;
+
+            orders.forEach(o => {
+                if (!o.orderDate) return;
+                if (o.orderDate.getMonth() === curMonth && o.orderDate.getFullYear() === curYear) cur++;
+                if (o.orderDate.getMonth() === lastMonthDt.getMonth() && o.orderDate.getFullYear() === lastMonthDt.getFullYear()) last++;
+            });
+
+            const mNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+            chartInstances.mom = new Chart(document.getElementById('momChart'), {
+                type: 'bar',
+                data: {
+                    labels: [`${mNames[lastMonthDt.getMonth()]} ${lastMonthDt.getFullYear()}`, `${mNames[curMonth]} ${curYear}`],
+                    datasets: [{
+                        label: 'Orders',
+                        data: [last, cur],
+                        backgroundColor: ['#a1a1aa', '#22c55e'],
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                font: {
+                                    weight: 'bold'
+                                }
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                font: {
+                                    weight: 'bold'
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ============================================
+        // NEW AGING CHART BUILDER
+        // ============================================
+        function buildAgingChart(orders) {
+            const buckets = {
+                '0-30 Days': 0,
+                '31-60 Days': 0,
+                '61-90 Days': 0,
+                '91-120 Days': 0,
+                '>120 Days': 0
+            };
+
+            orders.forEach(o => {
+                const bucketName = getAgingBucket(o.agingCategory);
+                if (buckets.hasOwnProperty(bucketName)) {
+                    buckets[bucketName]++;
+                }
+            });
+
+            const labels = Object.keys(buckets);
+            const data = Object.values(buckets);
+
+            // Gradient colors: Green -> Yellow -> Orange -> Red -> Dark Red
+            const bgColors = ['#10b981', '#f59e0b', '#f97316', '#ef4444', '#dc2626'];
+            const borderClrs = ['#059669', '#d97706', '#ea580c', '#dc2626', '#b91c1c'];
+
+            chartInstances.aging = new Chart(document.getElementById('agingChart'), {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Pending Orders',
+                        data,
+                        backgroundColor: bgColors,
+                        borderColor: borderClrs,
+                        borderWidth: 2,
+                        borderRadius: 8,
+                        barPercentage: 0.7,
+                        categoryPercentage: 0.8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1,
+                                font: { weight: 'bold', size: 11 },
+                                color: '#64748b'
+                            },
+                            grid: {
+                                color: '#f1f5f9',
+                                drawBorder: false
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                font: { weight: 'bold', size: 11 },
+                                color: '#334155'
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: '#1e293b',
+                            titleFont: { weight: 'bold', size: 13 },
+                            bodyFont: { weight: '600', size: 12 },
+                            padding: 10,
+                            cornerRadius: 8,
+                            callbacks: {
+                                label: function (context) {
+                                    const val = context.parsed.y;
+                                    return ` ${val} pending orders`;
+                                },
+                                afterLabel: function (context) {
+                                    return ' Click to view list';
+                                }
+                            }
+                        }
+                    },
+                    onClick: (e, elements) => {
+                        if (elements.length > 0) {
+                            const idx = elements[0].index;
+                            const bucketName = labels[idx];
+                            // Filter raw orders to match the bucket precisely
+                            const data = orders.filter(o => getAgingBucket(o.agingCategory) === bucketName);
+                            showDetailModal(`Stock Aging: ${bucketName} (${data.length} Orders)`, data);
+                        }
+                    }
+                }
+            });
+        }
+
+
+        // ============================================
+        // TABLE & FILTER LOGIC
+        // ============================================
+
+        function applyFilters() {
+            const startDate = document.getElementById('start-date').valueAsDate;
+            let endDate = document.getElementById('end-date').valueAsDate;
+            const descFilter = document.getElementById('desc-filter').value.trim().toLowerCase();
+
+            if (endDate) endDate.setHours(23, 59, 59, 999);
+
+            filteredOrders = getFilteredOrders().filter(o => {
+                if (o.orderDate) {
+                    if (startDate && o.orderDate < startDate) return false;
+                    if (endDate && o.orderDate > endDate) return false;
+                }
+
+                if (descFilter) {
+                    const desc = (o.description || '').toLowerCase();
+                    if (!desc.includes(descFilter)) return false;
+                }
+
+                return true;
+            });
+
+            const label = getCurrentUnitFilter() || 'All Units';
+            document.getElementById('filter-result').textContent = `${filteredOrders.length} pending order${filteredOrders.length !== 1 ? 's' : ''} in ${label}`;
+
+            currentPage = 1;
+            renderTable();
+        }
+
+        function renderTable() {
+            const start = (currentPage - 1) * PAGE_SIZE;
+            const pageOrders = filteredOrders.slice(start, start + PAGE_SIZE);
+
+            document.getElementById('pending-tbody').innerHTML = pageOrders.map((o, idx) =>
+                `<tr>
+                    <td><span class="badge badge-unit" onclick="showUnitStats('${o.unit}')">🏭 ${o.unit}</span></td>
+                    <td style="font-weight:600">${o.item || '—'}</td>
+                    <td style="font-weight:600">${o.orderDateStr || '—'}</td>
+                    <td style="font-weight:700;color:#0d9488">${o.orderNo || '—'}</td>
+                    <td style="font-weight:600">${o.description}</td>
+                    <td><span class="badge ${getAgingBadgeClass(o.agingCategory)}">⏳ ${o.agingCategory}</span></td>
+                    <td style="font-weight:700">${o.queueQty.toLocaleString()}</td>
+                    <td style="font-weight:600">${o.process}</td>
+                    <td style="font-weight:600">${o.workcenter}</td>
+                    <td style="font-family:monospace; font-weight:700">${o.sfCode}</td>
+                    <td>
+                        <div class="progress-container">
+                            <div class="progress-bar-bg">
+                                <div class="progress-bar-fill" style="width:${o.stagePercent}%; background-color:${o.stageColor}"></div>
+                            </div>
+                            <span class="progress-text">${o.stagePercent}%</span>
+                        </div>
+                    </td>
+                </tr>`
+            ).join('');
+
+            renderPagination();
+        }
+
+        function renderPagination() {
+            const totalPages = Math.ceil(filteredOrders.length / PAGE_SIZE);
+            const cont = document.getElementById('pagination');
+
+            if (totalPages <= 1) {
+                cont.innerHTML = '';
+                return;
+            }
+
+            let html = '';
+            for (let i = 1; i <= Math.min(totalPages, 6); i++) {
+                html += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="goToPage(${i})">${i}</button>`;
+            }
+
+            if (totalPages > 6) {
+                html += `<span>…</span><button class="page-btn" onclick="goToPage(${totalPages})">${totalPages}</button>`;
+            }
+
+            html += `<span class="page-info">${(currentPage - 1) * PAGE_SIZE + 1}–${Math.min(currentPage * PAGE_SIZE, filteredOrders.length)} of ${filteredOrders.length}</span>`;
+            cont.innerHTML = html;
+        }
+
+        function goToPage(page) {
+            currentPage = page;
+            renderTable();
+        }
+
+        function showQueueDetails(orderIndex) {
+            const order = filteredOrders[orderIndex];
+            alert(`Queue Details for Order No: ${order.orderNo}\n\nItem: ${order.item}\nProcess: ${order.process}\nQueue Quantity: ${order.queueQty}\nStock Aging: ${order.agingCategory}`);
+        }
+
+        window.showUnitStats = function (unit) {
+            const cnt = allOrders.filter(o => o.unit === unit && o.status === 'Pending').length;
+            alert(`🏭 Unit "${unit}" has ${cnt} pending manufacturing orders.`);
+        };
+
+        // ============================================
+        // UTILITIES & MODALS
+        // ============================================
+
+        function destroyCharts() {
+            Object.values(chartInstances).forEach(c => {
+                if (c && typeof c.destroy === 'function') {
+                    c.destroy();
+                }
+            });
+            chartInstances = {};
+        }
+
+        function showDetailModal(title, orders) {
+            const modal = document.getElementById('detail-modal');
+            const modalTitle = document.getElementById('modal-title');
+            const modalBody = document.getElementById('modal-tbody');
+
+            modalTitle.textContent = title;
+
+            if (orders.length === 0) {
+                modalBody.innerHTML = '<tr><td colspan="7" style="text-align:center">No data available</td></tr>';
+            } else {
+                modalBody.innerHTML = orders.map(o => `
+                    <tr>
+                        <td style="font-weight:700">${o.orderNo || 'N/A'}</td>
+                        <td>${o.item || 'N/A'}</td>
+                        <td>${o.process || 'N/A'}</td>
+                        <td>${o.queueQty.toLocaleString()}</td>
+                        <td>${o.workcenter || 'N/A'}</td>
+                        <td><span class="badge ${getAgingBadgeClass(o.agingCategory)}">${o.agingCategory}</span></td>
+                        <td>${o.description || 'N/A'}</td>
+                    </tr>
+                `).join('');
+            }
+
+            modal.style.display = 'flex';
+        }
+
+        window.closeModal = function () {
+            document.getElementById('detail-modal').style.display = 'none';
+        }
+
+        document.getElementById('detail-modal').addEventListener('click', function (e) {
+            if (e.target === this) closeModal();
+        });
+
+        function showScreen(screen) {
+            document.getElementById('upload-screen').style.display = screen === 'upload' ? 'flex' : 'none';
+            document.getElementById('loading-screen').style.display = screen === 'loading' ? 'flex' : 'none';
+            document.getElementById('dashboard').style.display = screen === 'dashboard' ? 'block' : 'none';
+        }
+
+        function resetDashboard() {
+            destroyCharts();
+            allOrders = [];
+            filteredOrders = [];
+            availableUnits.clear();
+            availableYears.clear();
+            currentSource = {
+                type: null,
+                filename: null
+            };
+            fileInput.value = '';
+            showScreen('upload');
+        }
+
+        function showToast(msg, duration = 3000) {
+            const toast = document.getElementById('error-toast');
+            toast.textContent = msg;
+            toast.style.display = 'block';
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, duration);
+        }
+
+        function handleError(err) {
+            console.error(err);
+            showToast('❌ ' + (err.message || 'Error'));
+            showScreen('upload');
+        }
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        window.addEventListener('DOMContentLoaded', () => {
+            if (window.location.protocol === 'file:') return;
+
+            fetch('./data.xlsx', {
+                method: 'HEAD'
+            })
+                .then(res => {
+                    if (res.ok) {
+                        currentSource = {
+                            type: 'local',
+                            filename: './data.xlsx'
+                        };
+                        loadLocalFile('./data.xlsx');
+                    }
+                })
+                .catch(() => { });
+        });
+    </script>
+</body>
+
+</html>

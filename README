@@ -1,0 +1,161 @@
+# 🏭 Pending Production Order — Dashboard
+
+A single-page, browser-based manufacturing intelligence dashboard that reads Excel production data and displays real-time KPIs, aging analysis, workcenter loads, and production stage tracking — designed for shop-floor visibility.
+
+---
+
+## 🚀 Quick Start
+
+### Option 1: Auto-Load (Recommended)
+1. Place your Excel file named `data.xlsx` in the **same folder** as `index.html`
+2. Open the folder in **VS Code**
+3. Right-click `index.html` → **Open with Live Server**
+4. Dashboard loads automatically — no file picking needed
+
+### Option 2: Manual Upload
+1. Open `index.html` in any browser
+2. Drag & drop your `.xlsx` file onto the upload area
+3. Or click **Browse Files** to select manually
+
+### Option 3: Custom Path
+1. On the upload screen, enter a relative path (e.g., `data/production.xlsx`)
+2. Click **Load from Path**
+3. Requires Live Server or any local HTTP server
+
+> ⚠️ **`file://` protocol does not work** — you must use a local server (Live Server, Python `http.server`, XAMPP, etc.)
+
+---
+
+## 📊 Features
+
+| Feature | Description |
+|---|---|
+| **KPI Cards** | Total records, pending count, queue volume, active workcenters, delayed orders |
+| **Urgency Banner** | Auto-detects delayed orders — shows red/yellow/green status instantly |
+| **Aging Analysis** | Groups orders into 0-30, 31-60, 61-90, 91-120, >120 day buckets |
+| **Pulsing Alerts** | Red badges pulse on orders delayed beyond 30 days |
+| **Production Stages** | Tracks Not Started → Early → Mid → Advanced → Near Complete → Complete via SF Code |
+| **Workcenter Load** | Top 8 workcenters by pending order count |
+| **Queue Volume** | Horizontal bar chart showing units waiting per process |
+| **Monthly Trend** | Line chart of pending orders over time (FY-based) |
+| **Month-over-Month** | Compares current month vs previous month |
+| **Financial Year Filter** | Dropdown to switch between FY2024-25, FY2023-24, etc. |
+| **Date & Description Filters** | Filter table by date range and item description |
+| **Click-to-Drill** | Click any chart bar to see the exact order list in a modal |
+| **WhatsApp Share** | One-tap share of production summary via WhatsApp |
+| **Last Updated Timestamp** | Shows when data was last loaded |
+| **48px Touch Targets** | All buttons and badges meet mobile accessibility standards |
+
+---
+
+## 📋 Required Excel Columns
+
+Your `.xlsx` file **must** contain these column headers (case-insensitive, partial match supported):
+
+| Column | Aliases Recognized | Purpose |
+|---|---|---|
+| **Unit** | `UNIT`, `unit` | Production unit name (filtered to `DCD`) |
+| **Order No.** | `OrderNo`, `Order No` | Unique order identifier |
+| **Order Date** | `OrderDate`, `order_date`, `DATE` | Date of order (DD-MMM-YY, DD/MM/YYYY, etc.) |
+| **Process** | `PROCESS` | Current production process name |
+| **SF Code** | `SFCode`, `sf_code` | Binary routing code (e.g., `0110010`) — used to calculate completion % |
+| **Queue Qty.** | `Queue Qty`, `QueueQty` | Quantity remaining in queue (>0 = Pending) |
+| **Workcenter** | `WorkCenter` | Workcenter/machine name |
+| **Item** | `ITEM`, `Item No.` | Item code |
+| **Item Desc.** | `Description`, `DESCRIPTION` | Item description |
+| **Stock Aging Days** | `Aging Category`, `Aging`, `Age` | Days since order (auto-calculated if missing) |
+
+### Sample Row
+
+| Unit | Order No. | Order Date | Process | SF Code | Queue Qty. | Workcenter | Item | Item Desc. |
+|---|---|---|---|---|---|---|---|---|
+| DCD | MO-4501 | 15-Jan-25 | Welding | 0110010 | 50 | WC-03 | ITM-202 | Flange Assembly |
+
+---
+
+## 🔧 How SF Code → Completion % Works
+
+The SF Code is a binary string where `1` = completed stage, `0` = pending stage.
+
+```
+SF Code: 0 1 1 0 0 1 0
+          │ │ │ │ │ │ │
+          └─┴─┴─┴─┴─┴─┴─ 7 stages total, 3 completed = 43%
+```
+
+| Completion % | Stage Label | Color |
+|---|---|---|
+| 0% | Not Started | Grey |
+| 1–25% | Early Stage | Cyan |
+| 26–50% | Mid Stage | Teal |
+| 51–75% | Advanced | Amber |
+| 76–99% | Near Complete | Orange |
+| 100% | Complete | Green |
+
+---
+
+## 📁 Folder Structure
+
+```
+your-project/
+├── index.html          ← Dashboard (this file)
+├── data.xlsx           ← Your production data (auto-loaded)
+└── (any other files)
+```
+
+---
+
+## 🖥️ Browser Support
+
+| Browser | Status |
+|---|---|
+| Chrome 80+ | ✅ Full support |
+| Edge 80+ | ✅ Full support |
+| Firefox 78+ | ✅ Full support |
+| Safari 14+ | ✅ Full support |
+| Internet Explorer | ❌ Not supported |
+
+---
+
+## 🛠️ Tech Stack
+
+| Technology | Purpose |
+|---|---|
+| **HTML5 / CSS3** | Structure & styling |
+| **Vanilla JavaScript** | All logic — no frameworks |
+| [**SheetJS (xlsx)**](https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js) | Excel file parsing |
+| [**Chart.js 4**](https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js) | All charts & graphs |
+
+Both libraries load from CDN — **no npm install required**.
+
+---
+
+## ❓ Troubleshooting
+
+| Problem | Solution |
+|---|---|
+| Blank screen after opening `index.html` | You're using `file://` — use Live Server instead |
+| "Cannot load: ./data.xlsx" error | File doesn't exist at that path — check filename and location |
+| Dashboard shows 0 records | Check that `Unit` column contains `DCD` — other units are filtered out |
+| Chart shows "Completed" as 0 | All records with `Queue Qty > 0` are marked Pending — this is by design |
+| Aging shows "N/A" for all rows | `Order Date` column is missing or unreadable — check date format |
+| SF Code shows 0% for everything | SF Code column is empty or doesn't contain 0/1 values |
+| WhatsApp share doesn't work | On desktop it opens WhatsApp Web — on mobile it uses native share sheet |
+| Charts don't render | Check browser console (F12) for errors — likely a CDN loading issue |
+
+---
+
+## 📌 Notes
+
+- **Only `DCD` unit orders are displayed** — this is hardcoded in `normalizeOrder()`. To change, edit the filter condition.
+- **Only Pending orders are shown** — orders with `Queue Qty = 0` are excluded at the source.
+- **Financial Year** follows Indian standard: April 1 to March 31 (e.g., FY 2024-25 = Apr 2024 – Mar 2025).
+- **Aging is auto-calculated** from `Order Date` to today if the `Stock Aging Days` column is missing.
+- **No data is sent to any server** — everything runs locally in the browser.
+- **No database** — data re-reads from the Excel file on each page refresh.
+
+---
+
+## 📄 License
+
+Internal use only. Do not distribute without permission.
